@@ -18,3 +18,18 @@ rewrites it byte-for-byte.
 `dos_v116_focus.jsn` is the same state written by the MS-DOS v1.16 host writer
 (`jsave_write`) with `"focus":true` on the first card. A PicoCalc rewrite with
 the same generation must match it octet for octet.
+
+`picocalc_meals.jsn` and `picocalc_meals_all.jsn` are v1.16-shaped PicoCalc
+saves used by Book8088-slopware (v1.16 and v1.17): five cards played, and all
+sixteen cards played, with no index 16. LPSC117-FEAT02-CHG03 loads each with
+the third Extra present and unplayed, and rewrites them byte-for-byte.
+
+`dos_v117_extra16.jsn` is `picocalc_meals.jsn` after playing card 16, written
+by the MS-DOS v1.17 host writer (`jsave_write` on Book8088-slopware `main`).
+A PicoCalc rewrite with the same generation must match it octet for octet.
+A v1.16 parser (MealCardCount 16) treats that save as damaged.
+
+`mealcsv/MP261115.CSV` is the 16-card export of `picocalc_meals_all.jsn`
+(448 bytes). `mealcsv/MP261117.CSV` is the same file plus a 17th line
+`17,Blank,Blank,` (465 bytes), written by the MS-DOS v1.17 host. The category
+and card identifiers stay `Blank`.

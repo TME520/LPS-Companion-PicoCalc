@@ -1,3 +1,4 @@
+// LPS Companion host tests — v1.17, 2026-11-29.
 #include "../src/lps_companion.cpp"
 #include "save_helpers.h"
 #include <cassert>
@@ -99,7 +100,7 @@ int main(){
         expectLine(lines,8,"MEAL PLANNER");
         expectLine(lines,9,"Drinks: 0/6");
         expectLine(lines,10,"Food: 0/8");
-        expectLine(lines,11,"Blank: 0/2");
+        expectLine(lines,11,"Extra: 0/3");
         expectLine(lines,12,"Next:");
         expectLine(lines,13,"Light Cheese Wrap (Coffee (Latte))");
         expectLine(lines,14,"");
@@ -116,7 +117,7 @@ int main(){
         expectLine(fr,8,"PLANIFICATEUR DE REPAS");
         expectLine(fr,9,"Boissons : 0/6");
         expectLine(fr,10,"Nourriture : 0/8");
-        expectLine(fr,11,"Blank : 0/2");
+        expectLine(fr,11,"Extra : 0/3");
         expectLine(fr,12,"Prochain :");
         expectLine(fr,13,"Wrap fromage léger (Café (Latte))");
         expectLine(fr,15,"ACTIVITÉS");
@@ -146,7 +147,7 @@ int main(){
         expectLine(lines,9,"MEAL PLANNER");
         expectLine(lines,10,"Drinks: 3/6");
         expectLine(lines,11,"Food: 4/8");
-        expectLine(lines,12,"Blank: 0/2");
+        expectLine(lines,12,"Extra: 0/3");
         expectLine(lines,13,"Next:");
         expectLine(lines,14,"Light Cheese Wrap (Tea)");
         expectLine(lines,16,"ACTIVITIES");
@@ -161,6 +162,8 @@ int main(){
         toggleMealCard(s.meals,6);toggleMealCard(s.meals,11);toggleMealCard(s.meals,12);toggleMealCard(s.meals,13);
         const auto done=linesOf(s,s.today,false);
         expectLine(done,10,"Drinks: 6/6");expectLine(done,11,"Food: 8/8");expectLine(done,14,"-- (--)");
+        toggleMealCard(s.meals,14);toggleMealCard(s.meals,15);toggleMealCard(s.meals,16);
+        expectLine(linesOf(s,s.today,false),12,"Extra: 3/3");
         s.language=Language::French;
         const auto fr=linesOf(s,s.today,false);
         expectLine(fr,3,"Poids effectif : 81.200 Kg");
@@ -168,7 +171,7 @@ int main(){
         expectLine(fr,9,"PLANIFICATEUR DE REPAS");
         expectLine(fr,10,"Boissons : 6/6");
         expectLine(fr,11,"Nourriture : 8/8");
-        expectLine(fr,12,"Blank : 0/2");
+        expectLine(fr,12,"Extra : 3/3");
         expectLine(fr,13,"Prochain :");
         expectLine(fr,14,"-- (--)");
         expectLine(fr,17,"  Marche");
@@ -196,7 +199,7 @@ int main(){
         expectLine(lines,6,"PLANIFICATEUR DE REPAS");
         expectLine(lines,7,"Boissons : --");
         expectLine(lines,8,"Nourriture : --");
-        expectLine(lines,9,"Blank : --");
+        expectLine(lines,9,"Extra : --");
         expectLine(lines,10,"Prochain :");
         expectLine(lines,11,"--");
         expectLine(lines,12,"");
@@ -254,7 +257,7 @@ int main(){
         assert(d.has("Wednesday 23 September 2026 (week 39)"));
         a.key('5');assert(a.currentScreen()==Screen::DailyReview);
         assert(a.reviewLineCount()==19&&a.reviewScroll()==0);
-        assert(d.has(0,"v1.16    2026-09-23"));
+        assert(d.has(0,"v1.17    2026-09-23")); /* LPSC117-CHG04 */
         assert(d.has(1,"Wednesday 23 September 2026 - Week 39"));
         assert(!d.has("(week 39)"));
         assert(d.has("DAILY REVIEW")&&d.has("Actual weight: 117.700 Kg"));
@@ -321,6 +324,39 @@ int main(){
         assert(d.has("Mercredi 23 Septembre 2026 (semaine 39)"));
         assert(!d.has("- Semaine 39"));
     }
+    // LPSC117-FEAT02-CHG03: worst-case today is still 69 lines (24 focused
+    // cards + 30 ticked activities). No new counter line. The 16-line window
+    // footer "1-16/16" is unchanged; the long French footer still fits 40 cells.
+    {
+        State s;s.today.date={2026,9,17};
+        s.taskCount=TaskCapacity;
+        for(unsigned i=0;i<TaskCapacity;++i){
+            s.tasks[i].status=TaskStatus::Todo;s.tasks[i].focus=true;
+            std::snprintf(s.tasks[i].name.data(),33,"Task %u",i);
+        }
+        s.activityCount=ActivityCapacity;
+        for(unsigned i=0;i<ActivityCapacity;++i){
+            if(!s.activities[i].english[0]){
+                std::snprintf(s.activities[i].english.data(),ActivityNameLength+1,"Act%u",i);
+                std::snprintf(s.activities[i].french.data(),ActivityNameLength+1,"Act%u",i);
+                s.activities[i].id=uint16_t(i+1);
+            }
+            s.today.flags|=ActivityFlags(1u)<<i;
+        }
+        const auto lines=linesOf(s,s.today,false);
+        assert(lines.size()==69);
+        expectLine(lines,31,"MEAL PLANNER");
+        expectLine(lines,34,"Extra: 0/3");
+        expectLine(lines,35,"Next:");
+        char b[128];
+        formatReviewFooter(Language::English,0,16,b,sizeof b);
+        assert(!std::strcmp(b,"1-16/16  Esc back"));
+        formatReviewFooter(Language::French,53,69,b,sizeof b);
+        assert(!std::strcmp(b,"Haut/Bas : défiler 54-69/69 Échap retour")&&displayWidth(b)==40);
+        formatReviewFooter(Language::English,0,69,b,sizeof b);
+        assert(!std::strcmp(b,"Up/Down: scroll  1-16/69  Esc back"));
+    }
+
     // Short footer when the list fits in 16 lines (archived empty day = 15).
     {
         char b[128];formatReviewFooter(Language::French,0,15,b,sizeof b);
@@ -352,7 +388,7 @@ int main(){
         assert(d.has("ARCHIVED DAY - READ ONLY")&&d.has("DAILY REVIEW"));
         assert(d.has("Actual weight: -- Kg"));
         assert(!d.has("KANBAN")&&!d.has("Write docs")&&!d.has("0/6"));
-        assert(d.has("Drinks: --")&&d.has("Food: --")&&d.has("Blank: --"));
+        assert(d.has("Drinks: --")&&d.has("Food: --")&&d.has("Extra: --"));
         assert(d.has("Next:")&&d.has("--")&&!d.has("-- (--)"));
         assert(d.has("ACTIVITIES")&&d.has("No activity"));
         assert(d.has(19,"1-15/15  Esc back"));
@@ -376,7 +412,7 @@ int main(){
         a.key('3');assert(a.currentScreen()==Screen::DailyReview);
         assert(!d.has("KANBAN")&&!d.has("Write docs")&&!d.has("Fix bike"));
         assert(d.has("Actual weight: 81.200 Kg"));
-        assert(d.has("Drinks: --")&&d.has("Food: --")&&d.has("Blank: --")&&d.has("Next:"));
+        assert(d.has("Drinks: --")&&d.has("Food: --")&&d.has("Extra: --")&&d.has("Next:"));
         assert(d.has("  Walk")&&!d.has("No activity"));
         const unsigned n=a.reviewLineCount();assert(n==36); // 14 fixed + 22 stored names
         assert(d.has(19,"Up/Down: scroll  1-16/36  Esc back"));
@@ -399,7 +435,7 @@ int main(){
         assert(d.has("Jeudi 17 septembre 2026 - Semaine 38"));
         assert(d.has("JOUR ARCHIVÉ - LECTURE SEULE")&&d.has("REVUE JOURNALIÈRE"));
         assert(d.has("Poids effectif : 81.200 Kg"));
-        assert(!d.has("KANBAN")&&d.has("Boissons : --")&&d.has("Nourriture : --")&&d.has("Blank : --"));
+        assert(!d.has("KANBAN")&&d.has("Boissons : --")&&d.has("Nourriture : --")&&d.has("Extra : --"));
         assert(d.has("Prochain :")&&d.has("  Marche")&&d.has("  Bible"));
         assert(fr.reviewLineCount()==17); // Sport sits on the last line, just below the first page
         fr.key(End);assert(d.has("  Sport")&&d.has("  Bible")&&d.has("  Marche"));

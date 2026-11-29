@@ -1,5 +1,5 @@
 /*
- LPS Companion - v1.16, 2026-11-23.
+ LPS Companion - v1.17, 2026-11-29.
  Screen: 320x320, 8x16 bitmap font, 40 columns x 20 rows.
 
  Desktop build (Fedora/Linux):
@@ -13,7 +13,7 @@
  In this package src/main.cpp supplies the LCD, keyboard and SD implementation.
  Run bash build.sh from the project root to create build/lps_companion.uf2.
  Target: original RP2040 PicoCalc, standalone BOOTSEL firmware.
- v1.2 confirmed on the user's PicoCalc; v1.16 needs device testing.
+ v1.2 confirmed on the user's PicoCalc; v1.17 needs device testing.
  The portable application remains independent of the Pico SDK; desktop and
  built-in tests below remain available for checking the UI/state machine.
 
@@ -245,9 +245,10 @@ struct Task {
     std::array<char,TaskNameLength+1> name{};
 };
 struct Reminder { Date from{};uint16_t duration=1;std::array<char,ReminderTextLength+1> text{}; };
-// LPS-114-CHG01: Meal Planner. A fixed deck of 16 cards for one day, in
-// three rows; duplicates are separate cards. The device has no clock, so the
-// order of play is the only order kept. Closing the day deals a new deck.
+// LPS-114-CHG01: Meal Planner. A fixed deck of 17 cards for one day, in
+// three rows (6 drinks, 8 foods, 3 Extra); duplicates are separate cards.
+// The device has no clock, so the order of play is the only order kept.
+// Closing the day deals a new deck. LPSC117-FEAT02-CHG03 added the third Extra.
 enum class MealRow : uint8_t { Drinks, Food, Blank };
 struct MealCard { MealRow row;uint8_t sprite;const char* en;const char* fr;const char* enPortion;const char* frPortion; };
 constexpr MealCard MealDeck[]={
@@ -267,10 +268,11 @@ constexpr MealCard MealDeck[]={
     {MealRow::Food,meal_sprites::Soup,"Soup","Soupe","1 bowl","1 bol"},
     {MealRow::Blank,meal_sprites::Blank,"Blank","Blank","?","?"},
     {MealRow::Blank,meal_sprites::Blank,"Blank","Blank","?","?"},
+    {MealRow::Blank,meal_sprites::Blank,"Blank","Blank","?","?"}, // LPSC117-FEAT02-CHG03
 };
 constexpr unsigned MealCardCount=sizeof MealDeck/sizeof MealDeck[0], MealRowCount=3;
-constexpr uint8_t MealRowFirst[MealRowCount+1]={0,6,14,16}; // first card of each row, then the end
-static_assert(MealCardCount==16&&MealRowFirst[MealRowCount]==MealCardCount,"The deck has 16 cards");
+constexpr uint8_t MealRowFirst[MealRowCount+1]={0,6,14,17}; // first card of each row, then the end
+static_assert(MealCardCount==17&&MealRowFirst[MealRowCount]==MealCardCount,"The deck has 17 cards");
 struct MealDeckState {
     uint8_t playedCount=0;
     std::array<uint8_t,MealCardCount> order{}; // deck indices, in order of play
@@ -993,6 +995,9 @@ bool readState(JsonReader& r,State& s){
                 s.meals=MealDeckState{};
                 return elements(r,[&](Token t){
                     // Deck indices, each card at most once.
+                    // Index 16 (the third Extra) is valid from v1.17. A v1.16
+                    // DOS or PicoCalc parser still uses MealCardCount 16, so a
+                    // save with 16 in "played" is Damaged there (writes blocked).
                     if(t!=Token::Number||!r.integer||r.number<0||r.number>=int64_t(MealCardCount))return false;
                     if(mealPlayPosition(s.meals,unsigned(r.number)))return false;
                     s.meals.order[s.meals.playedCount++]=uint8_t(r.number);return true;
@@ -1068,7 +1073,9 @@ uint32_t mealGrey(uint32_t rgb){
     return (v<<16)|(v<<8)|v;
 }
 const char* mealRowName(MealRow row,Language language){
-    constexpr const char* en[]={"Drinks","Food","Blank"};constexpr const char* fr[]={"Boissons","Nourriture","Blank"};
+    /* LPSC117-FEAT01-CHG01: on-screen label Extra (FR and EN). The file
+     * identifier stays "Blank" (CSV rows[], MealDeck English/French names). */
+    constexpr const char* en[]={"Drinks","Food","Extra"};constexpr const char* fr[]={"Boissons","Nourriture","Extra"};
     return language==Language::French?fr[unsigned(row)]:en[unsigned(row)];
 }
 void roundedFill(Canvas& c,int x,int y,int w,int h,uint32_t rgb,const uint8_t* inset,int rows){
@@ -2028,7 +2035,7 @@ public:
     void render(){
         hw.setPalette(displayedPalette());hw.clear();char b[128];const Day& day=viewedDay();char date[11]{};
         if(validDate(day.date))dateText(day.date,date,sizeof date);else std::snprintf(date,sizeof date,"%s%lu",tr("D","J"),static_cast<unsigned long>(day.number));
-        std::snprintf(b,sizeof b,"LPS COMPANION v1.16    %s",date);line(0,b,true);
+        std::snprintf(b,sizeof b,"LPS COMPANION v1.17    %s",date); /* LPSC117-CHG04: same length as v1.16 */line(0,b,true);
         // LPSC116-FEAT02-CHG04: the Daily Review owns lines 1+ (full date and
         // the archive banner live in the review list). Other screens keep the
         // common long date and archived-day banner.
