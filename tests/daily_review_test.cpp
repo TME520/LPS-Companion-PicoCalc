@@ -1,3 +1,4 @@
+// LPS Companion host tests — v1.17, 2026-11-29.
 #include "../src/lps_companion.cpp"
 #include "save_helpers.h"
 #include <cassert>
@@ -256,7 +257,7 @@ int main(){
         assert(d.has("Wednesday 23 September 2026 (week 39)"));
         a.key('5');assert(a.currentScreen()==Screen::DailyReview);
         assert(a.reviewLineCount()==19&&a.reviewScroll()==0);
-        assert(d.has(0,"v1.16    2026-09-23"));
+        assert(d.has(0,"v1.17    2026-09-23")); /* LPSC117-CHG04 */
         assert(d.has(1,"Wednesday 23 September 2026 - Week 39"));
         assert(!d.has("(week 39)"));
         assert(d.has("DAILY REVIEW")&&d.has("Actual weight: 117.700 Kg"));

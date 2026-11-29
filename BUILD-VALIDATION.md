@@ -1,3 +1,13 @@
+# Validation v1.17 — 29 November 2026
+
+- LPSC117-CHG04: title bar `LPS COMPANION v1.17` (same length as v1.16, spacing before the date unchanged); header comment v1.17 (2026-11-29); `language_test` and `daily_review_test` assert the new title. README title, status, `Changes in v1.17` (Extra label, Extra on the card ribbon, third Extra / 17-card deck, **Blank** identifier kept in files, interop byte-identical with DOS v1.17, a save with the third Extra played is rejected by v1.16, update both machines together), and functional texts (`Extra n/3`, 17 cards). The C2PA `caBX` chunk on `meal_deck_sheet2.png` was left untouched. `./test.sh` fully green (all fourteen host test suites). `sizeof(State)` remains 30332. Typical full save 9815 bytes, worst-case 19435. No UF2 built: `./build.sh` stops at the tool check (`cmake` is the first missing tool; `ninja`, `c++`, `arm-none-eabi-gcc` and `arm-none-eabi-g++` are also missing on the box; `git` and `python3` are present). Title previews: `/workspace/lps/previews/lpscp117_chg04_*.png`.
+
+- LPSC117-FEAT01-CHG01: on-screen label Extra (FR/EN); file identifiers stay Blank.
+
+- LPSC117-FEAT01-CHG02: Extra painted on the PicoCalc copy of `meal_deck_sheet2.png` (same lettering as DOS); `src/meal_sprites.h` regenerated.
+
+- LPSC117-FEAT02-CHG03: third Extra at index 16, `MealCardCount` 17, counters `n/3` and `m/17`, Daily Review `Extra: x/3`, navigation as DOS v1.17, CSV `Blank`, interop fixtures (`dos_v117_extra16.jsn`, `MP261117.CSV`). `sizeof(MealDeckState)` 18; `sizeof(State)` unchanged (padding).
+
 # Validation v1.16 — 23 November 2026
 
 - LPSC116-CHG07: title bar `LPS COMPANION v1.16`; header comment v1.16 (2026-11-23); README title, status, `Changes in v1.16`, usage (Daily Review, Kanban **F**, archive menu 1–3) and a short PicoCalc vs DOS note; `language_test` and `daily_review_test` assert the new title. `./test.sh` fully green (all fourteen host test suites). `sizeof(State)` remains 30332. Typical full save 9815 bytes, worst-case 19435. No UF2 built: `./build.sh` stops at the tool check (`cmake`, `ninja`, `c++`, `arm-none-eabi-gcc` and `arm-none-eabi-g++` are missing on the box; `git` and `python3` are present). Title previews: `/workspace/lps/previews/lpsc116_chg07_*.png`.

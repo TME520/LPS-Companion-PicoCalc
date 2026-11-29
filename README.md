@@ -1,4 +1,4 @@
-# LPS-Companion v1.16
+# LPS-Companion v1.17
 
 **A pocket-sized daily activity tracker for the PicoCalc.**
 
@@ -11,7 +11,16 @@ LPS-Companion helps you record daily activities and compare your expected and ac
 
 It runs offline on the original **RP2040 PicoCalc**, with a **320 × 320 display** and physical keyboard. Your entries are saved to the SD card.
 
-**Status:** v1.2 was confirmed working on the user's PicoCalc. v1.16 adds Kanban focus and a rewritten Daily Review (full date, new layout, scrolling, archived-day review); it needs device testing. See `BUILD-VALIDATION.md` for host checks, PicoCalc vs DOS notes, and physical-test limits.
+**Status:** v1.2 was confirmed working on the user's PicoCalc. v1.17 labels the meal row **Extra**, paints Extra on the card ribbon, and adds a third Extra card (17-card deck). A v1.16 save loads and, if the third Extra has not been played, resaves byte-identically (including with DOS v1.17). It still needs device testing. See `BUILD-VALIDATION.md` for host checks, PicoCalc vs DOS notes, and physical-test limits.
+
+## Changes in v1.17
+
+- **Title** (LPSC117-CHG04): the title bar reads `LPS COMPANION v1.17`.
+- **Extra label** (LPSC117-FEAT01-CHG01): the meal-card row that was labelled **Blank** on screen is now **Extra** in English and French (planner header **Extra n/3**, Daily Review **Extra: x/3** / **Extra : x/3**). The file identifier stays **Blank** (CSV category and card name, `MealDeck` English/French names). The weight-tracker wording **Blank = not recorded** / **Vide = non renseigné** is unchanged.
+- **Extra on the card art** (LPSC117-FEAT01-CHG02): the word on the grey ribbon of the existing blank-card picture (`assets/meal_deck_sheet2.png`, card 6) is now **Extra**, in the same style as DOS v1.17 (initial capital, centred). The sprite id stays `Blank`.
+- **Third Extra card** (LPSC117-FEAT02-CHG03): the deck has 17 cards — **Drinks** (6), **Food** (8) and **Extra** (3), one Extra per meal. The new card sits at index 16, right after the two existing Extra cards, and reuses the same picture. Down from the last Food card lands on Extra 3/3. The Daily Review still has three counter lines; the 69-line worst case is unchanged.
+
+**Save compatibility.** The file identifier stays **Blank** in the Meal Planner CSV (category and card name; an empty portion). The JSON save stays at schema 2 and still writes only indices in `"meals":{"played":[…]}`. A v1.16 save loads in v1.17 with the third Extra unplayed; resaving without playing that card is byte-identical to v1.16 and to DOS v1.17. A save with the third Extra played (index 16 in `"played"`) is valid in v1.17 and byte-identical with DOS v1.17, but **DOS v1.16 and PicoCalc v1.16 reject it** (damaged save, writes blocked). Update both machines together.
 
 ## Changes in v1.16
 
@@ -21,9 +30,9 @@ It runs offline on the original **RP2040 PicoCalc**, with a **320 × 320 display
 - **Scrolling** (LPSC116-FEAT02-CHG05): a page of 16 lines on rows 1–16. **Up/Down** move one line and do not wrap; **Left/Right** (as in v1.15) and **PgUp** / **PgDn** (Shift+Up / Shift+Down, official PicoCalc codes `0xD6` / `0xD7`) move a page; **Home** / **End** (Shift+Tab / Shift+Del, `0xD2` / `0xD5`) jump to the ends. Drawn up/down arrow glyphs at column 39 mark that more text sits above or below (the 8×12 font has no CP437 arrows). On the review only, the range footer replaces the generic help on line 19: **Up/Down: scroll  1-16/19  Esc back** / **Haut/Bas : défiler 1-16/17 Échap retour** (French uses single spaces around the range so the longest form fits in 40 columns); a short form when the list fits on one page. Opening the review starts at the top; Tab and Space overlays come back to the same place, with the offset clamped if the list has shrunk.
 - **Archived-day review** (LPSC116-FEAT02-CHG06): the archived-day menu is **1 Activities, 2 Weight tracker, 3 Daily review** / **1 Activités, 2 Suivi du poids, 3 Revue journalière**. That review shows the archived day's full date, the archive banner, that day's weight, no KANBAN section, meal lines **--** (including **Next:** then **--** on the next line), and the frozen activity names. Esc returns to the archive menu with the cursor on entry 3. Tab and Space stay on the review and show **Archived day: read-only** / **Jour archivé : lecture seule**. A per-day meal snapshot is postponed, so the meal lines of an archived day are always **--**, even if cards were played before the day was closed.
 
-### PicoCalc and the MS-DOS v1.16 port
+### PicoCalc and the MS-DOS v1.17 port
 
-The two programs share JSON, ICS and CSV files. These PicoCalc choices differ from [DOS v1.16](https://github.com/TME520/Book8088-slopware):
+The two programs share JSON, ICS and CSV files (byte-identical with [DOS v1.17](https://github.com/TME520/Book8088-slopware) when the third Extra has not been played). These PicoCalc choices differ from DOS v1.17:
 
 - **Next line:** **Next:** / **Prochain :** sits alone, then the food (drink) pair or `--` on the next line. DOS keeps a single line (`Next: Light Cheese Wrap (Tea)` / `Prochain : --`).
 - **20-row screen:** the review page is 16 lines on rows 1–16; status and messages sit on row 17 and the range footer on row 19. DOS uses 21 content rows, the footer on row 22 and the message on row 23. The archive menu is on rows 6–8 here, 7–9 on DOS.
@@ -56,16 +65,16 @@ The two programs share JSON, ICS and CSV files. These PicoCalc choices differ fr
 ## Changes in v1.14
 
 - **Title** (LPS-114-CHG03): the title bar reads `LPS COMPANION v1.14`.
-- **Meal Planner** (LPS-114-CHG01): a hidden mode for your 24-hour meal cards. Press **Space** on the home menu to open it (there is no menu entry); **Space** or **Esc** returns to the menu. The deck is fixed at 16 cards in three rows, in this order, with duplicates as separate cards:
+- **Meal Planner** (LPS-114-CHG01): a hidden mode for your 24-hour meal cards. Press **Space** on the home menu to open it (there is no menu entry); **Space** or **Esc** returns to the menu. The deck is fixed at 17 cards in three rows, in this order, with duplicates as separate cards:
   - **Drinks / Boissons** (6): Coffee (Latte) / Café (Latte), Coffee (Black) / Café (Noir) ×2, Tea / Thé, Mint Tea / Thé à la menthe, Light Juice / Jus léger.
   - **Food / Nourriture** (8): Light Cheese Wrap / Wrap fromage léger ×2, Tomato Salad / Salade de tomates, Biscuit, Cheese / Fromage, Apple / Pomme, Orange, Soup / Soupe.
-  - **Blank** (2): mystery food, nothing to type.
-  - One card is shown at a time, drawn like your paper cards (LPS-114-CHG01b): the card's own pastel border (peach latte, pink black coffee, yellow wrap, green salad, lavender biscuit, blue cheese…), a header band naming the row, your illustration (88 × 64 pixels shown at 176 × 128), the name, and the portion on a ribbon (for example `1 mug` / `1 tasse`). The Blank card shows your Blank design: the grey `Blank` ribbon with its burst lines. Above the card: the row and position (`Drinks 1/6`) and the cards left (`11/16 left` / `11/16 restantes`).
-  - **Left** / **Right** move between the cards of a row and wrap at the ends. **Up** / **Down** move between the rows (Drinks, Food, Blank) and wrap; the position in the row is kept when the new row is long enough, otherwise the last card is shown.
+  - **Extra** (3): mystery food, nothing to type. The file identifier stays **Blank**.
+  - One card is shown at a time, drawn like your paper cards (LPS-114-CHG01b): the card's own pastel border (peach latte, pink black coffee, yellow wrap, green salad, lavender biscuit, blue cheese…), a header band naming the row, your illustration (88 × 64 pixels shown at 176 × 128), the name, and the portion on a ribbon (for example `1 mug` / `1 tasse`). The Extra card shows your Extra design: the grey `Extra` ribbon with its burst lines. Above the card: the row and position (`Drinks 1/6` / `Extra 1/3`) and the cards left (`11/17 left` / `11/17 restantes`).
+  - **Left** / **Right** move between the cards of a row and wrap at the ends. **Up** / **Down** move between the rows (Drinks, Food, Extra) and wrap; the position in the row is kept when the new row is long enough, otherwise the last card is shown.
   - **Enter** plays the card: it turns grey and the header shows its place in the order of play (`PLAYED #3` / `JOUÉE #3`). **Enter** on a grey card puts it back in the deck; the cards played after it move up one place. The PicoCalc has no clock, so the order of play is the only order kept.
   - Each play or put-back is saved at once in `SAVE_A.JSN`/`SAVE_B.JSN`, like an activity tick (`"meals":{"played":[…]}`, deck positions in order of play). The key is optional, so v1.13 saves load with a full deck and the schema version stays 2.
   - The Meal Planner opens on the first card still in the deck. It works on today only; from an archived day, Space shows the read-only message.
-  - **New day, new deck**: closing the day (9) deals 16 fresh cards. Played cards are not added to the archive or to the ICS export.
+  - **New day, new deck**: closing the day (9) deals 17 fresh cards. Played cards are not added to the archive or to the ICS export.
   - The pictures come from your two card sheets, kept in `assets/meal_deck_sheet1.png` and `assets/meal_deck_sheet2.png`. `tools/meal_sprites.py` (Python 3 + Pillow) crops each illustration, removes the white background, reduces it to 88 × 64 with 15 colours of its own, and writes `src/meal_sprites.h` (13 distinct pictures, 4 bits per pixel, about 37 KB in flash).
 
 - **Meal Planner CSV** (LPS-114-CHG02): leaving the Meal Planner (**Space** or **Esc**) rewrites `LPS/EXPORT/MPYYMMDD.CSV` for the current day (for example `MP261114.CSV` for 14 November 2026), next to the ICS files. It lists the played cards in the order they were played, with English names whatever the screen language so other tools can read it:
@@ -466,7 +475,7 @@ Since v1.13 each file is a single JSON object (schema `version` 2 since CHG07; v
 "crc32":"825db3bc"}
 ```
 
-`generation` increases with every save; the higher valid one wins. `crc32` is the standard CRC-32 (the same as Python's `zlib.crc32`) of every byte before `"crc32"`, and must be the last member. History is stored oldest first. Weights are integer grams, or `null` when not recorded. The top-level `activities` array is the editable list (id plus French and English names). Each day still stores only the names that were ticked that day, so renaming or deleting an activity later does not rewrite past days. Since v1.14 `state` may end with `"meals":{"played":[…]}` and since v1.15 with `"homeHidden":[…]` (hidden home menu entries by id); both are optional. Since v1.16 a focused Kanban card is written `"focus":true` after the name; cards without focus keep the v1.15 shape, so a save with no focus is byte-identical to v1.15. Unknown keys are ignored, so later versions can add fields.
+`generation` increases with every save; the higher valid one wins. `crc32` is the standard CRC-32 (the same as Python's `zlib.crc32`) of every byte before `"crc32"`, and must be the last member. History is stored oldest first. Weights are integer grams, or `null` when not recorded. The top-level `activities` array is the editable list (id plus French and English names). Each day still stores only the names that were ticked that day, so renaming or deleting an activity later does not rewrite past days. Since v1.14 `state` may end with `"meals":{"played":[…]}` and since v1.15 with `"homeHidden":[…]` (hidden home menu entries by id); both are optional. Since v1.16 a focused Kanban card is written `"focus":true` after the name; cards without focus keep the v1.15 shape, so a save with no focus is byte-identical to v1.15. Unknown keys are ignored, so later versions can add fields. Since v1.17 the meal deck has 17 cards: a `"played"` index of 16 is valid here, but v1.16 rejects that save (writes blocked). The Meal Planner CSV identifier stays **Blank**.
 
 Day navigation uses the history from that loaded snapshot in RAM. It indexes backwards from the history ring's next-write position, so the correct day is selected even after the 31 slots wrap. It does not reload the card at every arrow press, switch between A and B to change days, or write while browsing. Back up the **whole `LPS` directory** to preserve your data.
 
