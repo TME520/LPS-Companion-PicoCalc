@@ -1,9 +1,10 @@
-// LPS-114-CHG01: Meal Planner (hidden SPACE mode, fixed deck of 16 cards).
+// LPS-114-CHG01: Meal Planner (hidden SPACE mode, fixed deck of 17 cards).
 #include "../src/lps_companion.cpp"
 #include "save_helpers.h"
 #include <cassert>
 #include <string>
 #include <vector>
+#include <cstdio>
 using namespace lps;
 class Display final:public Platform {
 public:
@@ -57,15 +58,16 @@ bool grey(uint32_t c){return (c>>16)==((c>>8)&255)&&((c>>8)&255)==(c&255);}
 void choose(App& app,Language language){app.key(Tab);app.key('1');app.key(language==Language::French?'2':'1');app.key('4');}
 std::vector<unsigned> order(const State& s){return std::vector<unsigned>(s.meals.order.begin(),s.meals.order.begin()+s.meals.playedCount);}
 int main(){
-    // The deck: 16 cards in three rows, in the agreed order, duplicates separate.
+    // The deck: 17 cards in three rows, in the agreed order, duplicates separate.
     {
-        static_assert(MealCardCount==16,"16 cards");
+        static_assert(MealCardCount==17,"17 cards");
         unsigned perRow[3]{};for(const MealCard& c:MealDeck)++perRow[unsigned(c.row)];
-        assert(perRow[0]==6&&perRow[1]==8&&perRow[2]==2);
+        assert(perRow[0]==6&&perRow[1]==8&&perRow[2]==3);
         for(unsigned r=0;r<3;++r)for(unsigned i=MealRowFirst[r];i<MealRowFirst[r+1];++i)assert(unsigned(MealDeck[i].row)==r);
         assert(!std::strcmp(MealDeck[0].en,"Coffee (Latte)")&&!std::strcmp(MealDeck[1].en,"Coffee (Black)")&&!std::strcmp(MealDeck[2].en,"Coffee (Black)"));
         assert(!std::strcmp(MealDeck[4].fr,"Thé à la menthe")&&!std::strcmp(MealDeck[6].en,"Light Cheese Wrap")&&!std::strcmp(MealDeck[7].en,"Light Cheese Wrap"));
         assert(!std::strcmp(MealDeck[13].en,"Soup")&&!std::strcmp(MealDeck[14].en,"Blank")&&!std::strcmp(MealDeck[15].fr,"Blank"));
+        assert(!std::strcmp(MealDeck[16].en,"Blank")&&!std::strcmp(MealDeck[16].fr,"Blank")&&MealDeck[16].sprite==meal_sprites::Blank);
         // Every label fits inside the card (22 cells) and uses glyphs the LCD can draw.
         for(const MealCard& c:MealDeck)for(const char* t:{c.en,c.fr,c.enPortion,c.frPortion})assert(displayWidth(t)<=22);
         for(const MealCard& c:MealDeck)assert(c.sprite<meal_sprites::Count);
@@ -75,7 +77,7 @@ int main(){
         Display d;App app(d);app.start();
         assert(app.currentScreen()==Screen::Home&&!d.has("Meal")&&!d.has("MEAL")&&!d.hasCard); // no visible menu entry
         app.key(' ');assert(app.currentScreen()==Screen::MealPlanner&&d.hasCard&&d.card.card==0&&d.card.position==0);
-        assert(d.has(3,"MEAL PLANNER")&&d.has(4,"Drinks 1/6")&&d.has(4,"16/16 left")&&d.has(19,"Enter:Play")&&d.has(19,"Space/Esc:Back"));
+        assert(d.has(3,"MEAL PLANNER")&&d.has(4,"Drinks 1/6")&&d.has(4,"17/17 left")&&d.has(19,"Enter:Play")&&d.has(19,"Space/Esc:Back"));
         app.key(' ');assert(app.currentScreen()==Screen::Home&&!d.hasCard);
         app.key(' ');app.key(Escape);assert(app.currentScreen()==Screen::Home);
         // Home keys still work as before after a visit: digits, arrows, Enter.
@@ -89,44 +91,53 @@ int main(){
         assert(d.saves==1); // only the Kanban task was saved; visiting the planner writes nothing
     }
     // Navigation: Left/Right wrap inside a row; Up/Down wrap between rows and keep the column.
+    // LPSC117-FEAT02-CHG03: Extra has three cards; Down from the last Food lands
+    // on Extra 3/3 (same as DOS v1.17); Up from a drink in column 0 lands on 14.
     {
         Display d;App app(d);app.start();app.key(' ');
+        app.key(Up);assert(d.card.card==14&&d.has(4,"Extra 1/3"));
+        app.key(Down);assert(d.card.card==0);
         app.key(Left);assert(d.card.card==5&&d.has(4,"Drinks 6/6"));
         app.key(Right);assert(d.card.card==0);
         for(int i=0;i<4;++i)app.key(Right);assert(d.card.card==4);
         app.key(Down);assert(d.card.card==10&&d.has(4,"Food 5/8"));
-        app.key(Down);assert(d.card.card==15&&d.has(4,"Extra 2/2")); // column clamped
-        app.key(Down);assert(d.card.card==1&&d.has(4,"Drinks 2/6")); // wraps to the first row
-        app.key(Up);assert(d.card.card==15);
-        app.key(Up);assert(d.card.card==7);
-        app.key(Up);assert(d.card.card==1);
-        app.key(Up);app.key(Right);app.key(Right);assert(d.card.card==15);
+        app.key(Down);assert(d.card.card==16&&d.has(4,"Extra 3/3")); // column clamped
+        app.key(Down);assert(d.card.card==2&&d.has(4,"Drinks 3/6")); // wraps to the first row
+        app.key(Up);assert(d.card.card==16);
+        app.key(Up);assert(d.card.card==8);
+        app.key(Up);assert(d.card.card==2);
+        // Extra wraps on 14-16.
+        app.key(Up);app.key(Right);assert(d.card.card==14&&d.has(4,"Extra 1/3"));
+        app.key(Right);assert(d.card.card==15&&d.has(4,"Extra 2/3"));
+        app.key(Right);assert(d.card.card==16);
+        app.key(Left);assert(d.card.card==15);
         app.key(Down);app.key(Down);app.key(Left);assert(d.card.card==6&&d.has(4,"Food 1/8"));
-        app.key(Left);assert(d.card.card==13);
+        app.key(Left);assert(d.card.card==13&&d.has(4,"Food 8/8"));
+        app.key(Down);assert(d.card.card==16&&d.has(4,"Extra 3/3"));
         assert(d.saves==0);
     }
     // ENTER plays (greyed, counted, saved at once); ENTER again puts the card back.
     {
         Display d;App app(d);app.start();app.key(' ');
         app.key(Enter);assert(d.card.position==1&&d.saves==1&&order(app.data())==std::vector<unsigned>{0});
-        assert(d.has(3,"PLAYED #1")&&d.has(4,"15/16 left")&&d.has(19,"Enter:Put back"));
+        assert(d.has(3,"PLAYED #1")&&d.has(4,"16/17 left")&&d.has(19,"Enter:Put back"));
         app.key(Right);app.key(Enter);app.key(Down);app.key(Enter);app.key(Down);app.key(Enter);
-        assert(order(app.data())==(std::vector<unsigned>{0,1,7,15}));assert(d.has(4,"12/16 left")&&d.has(3,"PLAYED #4"));
+        assert(order(app.data())==(std::vector<unsigned>{0,1,7,15}));assert(d.has(4,"13/17 left")&&d.has(3,"PLAYED #4"));
         // Put back the second card played: later plays move up.
         app.key(Up);app.key(Up);assert(d.card.card==1&&d.card.position==2);
-        app.key(Enter);assert(d.card.position==0&&order(app.data())==(std::vector<unsigned>{0,7,15})&&d.has(4,"13/16 left")&&!d.has(3,"PLAYED"));
+        app.key(Enter);assert(d.card.position==0&&order(app.data())==(std::vector<unsigned>{0,7,15})&&d.has(4,"14/17 left")&&!d.has(3,"PLAYED"));
         app.key(Enter);assert(d.card.position==4&&order(app.data())==(std::vector<unsigned>{0,7,15,1}));
         // Both coffees (Black) are separate cards.
         app.key(Right);app.key(Enter);assert(order(app.data())==(std::vector<unsigned>{0,7,15,1,2}));
         // Reopening lands on the first card still in the deck.
         app.key(Escape);app.key(' ');assert(d.card.card==3&&d.card.position==0);
-        // All 16 played: 0/16 left; reopening shows the first card.
+        // All 17 played: 0/17 left; reopening shows the first card.
         for(unsigned i=0;i<MealCardCount;++i){app.key(Escape);app.key(' ');if(!d.card.position)app.key(Enter);}
-        assert(app.data().meals.playedCount==16&&d.has(4,"0/16 left"));
+        assert(app.data().meals.playedCount==17&&d.has(4,"0/17 left"));
         app.key(Escape);app.key(' ');assert(d.card.card==0&&d.card.position==1);
         // French labels.
         app.key(Escape);choose(app,Language::French);app.key(' ');
-        assert(d.card.language==Language::French&&d.has(3,"PLANIFICATEUR DE REPAS")&&d.has(3,"JOUÉE #1")&&d.has(4,"Boissons 1/6")&&d.has(4,"0/16 restantes"));
+        assert(d.card.language==Language::French&&d.has(3,"PLANIFICATEUR DE REPAS")&&d.has(3,"JOUÉE #1")&&d.has(4,"Boissons 1/6")&&d.has(4,"0/17 restantes"));
         assert(d.has(19,"Entrée:Remettre")&&d.has(17,"Haut/Bas"));
         app.key(Down);assert(d.has(4,"Nourriture 1/8"));
     }
@@ -150,13 +161,17 @@ int main(){
         };
         assert(variant("\"meals\":{\"later\":[1,{\"x\":2}],\"played\":[3,1]}")==std::make_pair(SaveCheck::Valid,std::vector<unsigned>{3,1}));
         assert(variant("\"meals\":{}").first==SaveCheck::Valid);
-        assert(variant("\"meals\":{\"played\":[16]}").first==SaveCheck::Damaged);
+        MealDeckState ignored;ignored.playedCount=1;ignored.order[0]=0;toggleMealCard(ignored,17);
+        assert(ignored.playedCount==1&&ignored.order[0]==0);
+        assert(variant("\"meals\":{\"played\":[16]}").first==SaveCheck::Valid);
+        assert(variant("\"meals\":{\"played\":[17]}").first==SaveCheck::Damaged);
         assert(variant("\"meals\":{\"played\":[-1]}").first==SaveCheck::Damaged);
         assert(variant("\"meals\":{\"played\":[2,2]}").first==SaveCheck::Damaged);
         assert(variant("\"meals\":{\"played\":[\"2\"]}").first==SaveCheck::Damaged);
         assert(variant("\"meals\":{\"played\":[1.5]}").first==SaveCheck::Damaged);
         assert(variant("\"meals\":[]").first==SaveCheck::Damaged);
         assert(variant("\"meals\":{\"played\":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}").first==SaveCheck::Valid);
+        assert(variant("\"meals\":{\"played\":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}").first==SaveCheck::Valid);
         assert(SaveSchemaVersion==2);
     }
     // A failed save rolls the play back; a damaged save blocks plays; archive view refuses SPACE.
@@ -173,14 +188,14 @@ int main(){
         App blocked(broken);blocked.start();blocked.key(' ');blocked.key(Enter);
         assert(blocked.data().meals.playedCount==0&&broken.has("writes blocked"));
     }
-    // New day, new deck: closing the day deals 16 fresh cards; history is unchanged by the deck.
+    // New day, new deck: closing the day deals 17 fresh cards; history is unchanged by the deck.
     {
         Display d;App app(d);app.start();app.key(' ');app.key(Enter);app.key(Right);app.key(Enter);
         assert(app.data().meals.playedCount==2);
         app.key(Escape);app.key('8');app.key(Enter);assert(app.currentScreen()==Screen::Reward);
         assert(app.data().meals.playedCount==0&&app.data().count==1);
         {State s;assert(d.stored.check(s)==SaveCheck::Valid&&s.meals.playedCount==0);}
-        app.key(Enter);app.key(' ');assert(d.has(4,"16/16 left")&&d.card.card==0);
+        app.key(Enter);app.key(' ');assert(d.has(4,"17/17 left")&&d.card.card==0);
         // A failed close keeps today's deck.
         app.key(Enter);app.key(Escape);app.key('8');d.failSave=true;app.key(Enter);
         assert(app.data().meals.playedCount==1);d.failSave=false;
@@ -224,7 +239,33 @@ int main(){
         assert(mealCsv(m)=="order,category,card,portion\r\n1,Drinks,Mint Tea,1 cup\r\n2,Drinks,Coffee (Latte),1 mug\r\n3,Blank,Blank,\r\n4,Food,Light Cheese Wrap,1 wrap\r\n5,Drinks,Coffee (Black),1 cup\r\n");
         toggleMealCard(m,0);toggleMealCard(m,0);
         assert(mealCsv(m)=="order,category,card,portion\r\n1,Drinks,Mint Tea,1 cup\r\n2,Blank,Blank,\r\n3,Food,Light Cheese Wrap,1 wrap\r\n4,Drinks,Coffee (Black),1 cup\r\n5,Drinks,Coffee (Latte),1 mug\r\n");
+        // First 16 cards, in the picocalc_meals_all.jsn order, stay the same; the
+        // 17th line is n,Blank,Blank, when the third Extra is played.
+        MealDeckState all;
+        for(unsigned c:{15u,4u,11u,7u,2u,13u,9u,1u,14u,5u,10u,3u,8u,12u,6u,0u})toggleMealCard(all,c);
+        const char* csv16=
+            "order,category,card,portion\r\n"
+            "1,Blank,Blank,\r\n"
+            "2,Drinks,Mint Tea,1 cup\r\n"
+            "3,Food,Apple,1 medium\r\n"
+            "4,Food,Light Cheese Wrap,1 wrap\r\n"
+            "5,Drinks,Coffee (Black),1 cup\r\n"
+            "6,Food,Soup,1 bowl\r\n"
+            "7,Food,Biscuit,1 serving\r\n"
+            "8,Drinks,Coffee (Black),1 cup\r\n"
+            "9,Blank,Blank,\r\n"
+            "10,Drinks,Light Juice,1 glass\r\n"
+            "11,Food,Cheese,1 portion\r\n"
+            "12,Drinks,Tea,1 cup\r\n"
+            "13,Food,Tomato Salad,1 bowl\r\n"
+            "14,Food,Orange,1 medium\r\n"
+            "15,Food,Light Cheese Wrap,1 wrap\r\n"
+            "16,Drinks,Coffee (Latte),1 mug\r\n";
+        assert(mealCsv(all)==csv16&&mealCsv(all).size()==448);
+        toggleMealCard(all,16);
+        assert(mealCsv(all)==std::string(csv16)+"17,Blank,Blank,\r\n"&&mealCsv(all).size()==465);
         auto field=[](const char* v){StringSink s;assert(writeCsvField(s,v));return s.text;};
+
         assert(field("Coffee (Latte)")=="Coffee (Latte)"&&field("")=="");
         assert(field("a,b")=="\"a,b\""&&field("say \"hi\"")=="\"say \"\"hi\"\"\""&&field("two\nlines")=="\"two\nlines\"");
         assert(field("Thé à la menthe")=="Thé à la menthe"); // UTF-8 passes through
@@ -262,8 +303,64 @@ int main(){
             bool exportMealCsv(const Date& a,const MealDeckState& b)override{return d.exportMealCsv(a,b);}};
         NoSd sd(none);App missing(sd);missing.start();missing.key(' ');missing.key(Escape);assert(none.mealExports==0);
     }
-    // Memory: the deck adds 17 bytes to State.
-    static_assert(sizeof(MealDeckState)==17,"compact deck state");
-    std::printf("State: %zu bytes, sprites: %zu bytes\n",sizeof(State),sizeof meal_sprites::Pixels+sizeof meal_sprites::Palettes+sizeof meal_sprites::Border+sizeof meal_sprites::Ribbon);
+    // LPSC117-FEAT02-CHG03: interop with DOS v1.17 host fixtures, and v1.16 saves.
+    {
+        auto slurp=[](const char* path){
+            std::FILE* f=std::fopen(path,"rb");assert(f);
+            std::fseek(f,0,SEEK_END);const long n=std::ftell(f);assert(n>0);std::rewind(f);
+            std::string s(std::size_t(n),'\0');
+            assert(std::fread(s.data(),1,std::size_t(n),f)==std::size_t(n));std::fclose(f);return s;
+        };
+        auto writeGen=[](const State& s,uint32_t generation){
+            std::array<char,lps_test::MemoryCapacity> bytes{};std::size_t n=0;
+            lps_test::MemorySink sink(bytes,n);uint32_t crc=0;
+            assert(writeSave(s,generation,sink,crc));
+            return std::string(bytes.data(),n);
+        };
+        auto parseInfo=[](const std::string& t,State& out,SaveInfo& info){
+            lps_test::MemorySource source(t.data(),t.size());
+            return readSave(source,out,info);
+        };
+        // A v1.16 save (16 cards in played, no index 16) loads with the third
+        // Extra present and unplayed; rewriting it is byte-identical. A v1.17
+        // save that does not play card 16 is therefore identical to v1.16.
+        const std::string all16=slurp("tests/fixtures/picocalc_meals_all.jsn");
+        State s16;SaveInfo i16;
+        assert(parseInfo(all16,s16,i16)==SaveCheck::Valid);
+        assert(s16.meals.playedCount==16&&mealPlayPosition(s16.meals,16)==0&&mealFirstUnplayed(s16.meals,MealRow::Blank)==16);
+        assert(writeGen(s16,i16.generation)==all16);
+        assert(mealCsv(s16.meals)==slurp("tests/fixtures/mealcsv/MP261115.CSV"));
+        const std::string some=slurp("tests/fixtures/picocalc_meals.jsn");
+        State s5;SaveInfo i5;
+        assert(parseInfo(some,s5,i5)==SaveCheck::Valid);
+        assert(s5.meals.playedCount==5&&mealPlayPosition(s5.meals,16)==0);
+        assert(writeGen(s5,i5.generation)==some);
+        // The same v1.15 PicoCalc custom save already covered in json_save_test
+        // also keeps the third Extra unplayed and rewrites identically.
+        const std::string v115=slurp("tests/fixtures/picocalc_v115_custom.jsn");
+        State s115;SaveInfo i115;
+        assert(parseInfo(v115,s115,i115)==SaveCheck::Valid);
+        assert(mealPlayPosition(s115.meals,16)==0&&writeGen(s115,i115.generation)==v115);
+        // DOS v1.17 host write of picocalc_meals.jsn + card 16: load and rewrite
+        // are byte-identical (PicoCalc <- DOS). played:[...,16] is accepted.
+        const std::string dos=slurp("tests/fixtures/dos_v117_extra16.jsn");
+        assert(dos.find("\"played\":[3,2,9,14,13,16]}")!=std::string::npos);
+        State sdos;SaveInfo idos;
+        assert(parseInfo(dos,sdos,idos)==SaveCheck::Valid);
+        assert(sdos.meals.playedCount==6&&mealPlayPosition(sdos.meals,16)==6);
+        const std::string dosout=writeGen(sdos,idos.generation);
+        assert(dosout==dos);
+        // The other direction: PicoCalc plays card 16 on the v1.16 meals save
+        // and writes the same bytes the DOS v1.17 host wrote.
+        toggleMealCard(s5.meals,16);
+        assert(s5.meals.playedCount==6&&mealPlayPosition(s5.meals,16)==6);
+        assert(writeGen(s5,i5.generation)==dos);
+        toggleMealCard(s16.meals,16);
+        assert(s16.meals.playedCount==17&&mealCsv(s16.meals)==slurp("tests/fixtures/mealcsv/MP261117.CSV"));
+    }
+    // Memory: the deck is 18 bytes (playedCount + 17 indices). LPSC117-FEAT02-CHG03.
+    static_assert(sizeof(MealDeckState)==18,"compact deck state");
+    assert(sizeof(State)==30332); // extra meals byte fills padding before hiddenHome
+    std::printf("State: %zu bytes, MealDeckState: %zu bytes, sprites: %zu bytes\n",sizeof(State),sizeof(MealDeckState),sizeof meal_sprites::Pixels+sizeof meal_sprites::Palettes+sizeof meal_sprites::Border+sizeof meal_sprites::Ribbon);
     std::puts("PASS: Meal Planner: hidden SPACE entry/exit, home keys intact, row/card wrap, play/put back with order, greyed card, counter, FR labels, save/restore, v2 save without deck, CSV name/content/quoting and export on exit, invalid deck data, failed-save rollback, read-only archive, new deck at day close and card drawing.");
 }
