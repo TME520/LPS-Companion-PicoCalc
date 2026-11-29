@@ -1068,7 +1068,9 @@ uint32_t mealGrey(uint32_t rgb){
     return (v<<16)|(v<<8)|v;
 }
 const char* mealRowName(MealRow row,Language language){
-    constexpr const char* en[]={"Drinks","Food","Blank"};constexpr const char* fr[]={"Boissons","Nourriture","Blank"};
+    /* LPSC117-FEAT01-CHG01: on-screen label Extra (FR and EN). The file
+     * identifier stays "Blank" (CSV rows[], MealDeck English/French names). */
+    constexpr const char* en[]={"Drinks","Food","Extra"};constexpr const char* fr[]={"Boissons","Nourriture","Extra"};
     return language==Language::French?fr[unsigned(row)]:en[unsigned(row)];
 }
 void roundedFill(Canvas& c,int x,int y,int w,int h,uint32_t rgb,const uint8_t* inset,int rows){

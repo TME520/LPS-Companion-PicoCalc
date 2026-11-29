@@ -95,7 +95,7 @@ int main(){
         app.key(Right);assert(d.card.card==0);
         for(int i=0;i<4;++i)app.key(Right);assert(d.card.card==4);
         app.key(Down);assert(d.card.card==10&&d.has(4,"Food 5/8"));
-        app.key(Down);assert(d.card.card==15&&d.has(4,"Blank 2/2")); // column clamped
+        app.key(Down);assert(d.card.card==15&&d.has(4,"Extra 2/2")); // column clamped
         app.key(Down);assert(d.card.card==1&&d.has(4,"Drinks 2/6")); // wraps to the first row
         app.key(Up);assert(d.card.card==15);
         app.key(Up);assert(d.card.card==7);
@@ -209,7 +209,7 @@ int main(){
         // The portion sits on the card's ribbon colour; the Blank card has no name or portion below its art.
         assert(live.at(MealCardX+MealCardW/2-38,MealCardY+178)==meal_sprites::Ribbon[meal_sprites::Apple]);
         Frame blank;drawMealCard(blank,MealCardView{14,0,Language::French});
-        assert(blank.labels==std::vector<std::string>{"Blank"}&&blank.at(MealCardX+1,MealCardY+MealCardH/2)==meal_sprites::Border[meal_sprites::Blank]);
+        assert(blank.labels==std::vector<std::string>{"Extra"}&&blank.at(MealCardX+1,MealCardY+MealCardH/2)==meal_sprites::Border[meal_sprites::Blank]);
         // Sprites are 4 bits per pixel in flash: 2816 bytes each.
         static_assert(sizeof meal_sprites::Pixels==meal_sprites::Count*88*64/2,"4bpp 88x64");
     }

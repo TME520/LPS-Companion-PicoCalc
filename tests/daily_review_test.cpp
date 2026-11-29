@@ -99,7 +99,7 @@ int main(){
         expectLine(lines,8,"MEAL PLANNER");
         expectLine(lines,9,"Drinks: 0/6");
         expectLine(lines,10,"Food: 0/8");
-        expectLine(lines,11,"Blank: 0/2");
+        expectLine(lines,11,"Extra: 0/2");
         expectLine(lines,12,"Next:");
         expectLine(lines,13,"Light Cheese Wrap (Coffee (Latte))");
         expectLine(lines,14,"");
@@ -116,7 +116,7 @@ int main(){
         expectLine(fr,8,"PLANIFICATEUR DE REPAS");
         expectLine(fr,9,"Boissons : 0/6");
         expectLine(fr,10,"Nourriture : 0/8");
-        expectLine(fr,11,"Blank : 0/2");
+        expectLine(fr,11,"Extra : 0/2");
         expectLine(fr,12,"Prochain :");
         expectLine(fr,13,"Wrap fromage léger (Café (Latte))");
         expectLine(fr,15,"ACTIVITÉS");
@@ -146,7 +146,7 @@ int main(){
         expectLine(lines,9,"MEAL PLANNER");
         expectLine(lines,10,"Drinks: 3/6");
         expectLine(lines,11,"Food: 4/8");
-        expectLine(lines,12,"Blank: 0/2");
+        expectLine(lines,12,"Extra: 0/2");
         expectLine(lines,13,"Next:");
         expectLine(lines,14,"Light Cheese Wrap (Tea)");
         expectLine(lines,16,"ACTIVITIES");
@@ -168,7 +168,7 @@ int main(){
         expectLine(fr,9,"PLANIFICATEUR DE REPAS");
         expectLine(fr,10,"Boissons : 6/6");
         expectLine(fr,11,"Nourriture : 8/8");
-        expectLine(fr,12,"Blank : 0/2");
+        expectLine(fr,12,"Extra : 0/2");
         expectLine(fr,13,"Prochain :");
         expectLine(fr,14,"-- (--)");
         expectLine(fr,17,"  Marche");
@@ -196,7 +196,7 @@ int main(){
         expectLine(lines,6,"PLANIFICATEUR DE REPAS");
         expectLine(lines,7,"Boissons : --");
         expectLine(lines,8,"Nourriture : --");
-        expectLine(lines,9,"Blank : --");
+        expectLine(lines,9,"Extra : --");
         expectLine(lines,10,"Prochain :");
         expectLine(lines,11,"--");
         expectLine(lines,12,"");
@@ -352,7 +352,7 @@ int main(){
         assert(d.has("ARCHIVED DAY - READ ONLY")&&d.has("DAILY REVIEW"));
         assert(d.has("Actual weight: -- Kg"));
         assert(!d.has("KANBAN")&&!d.has("Write docs")&&!d.has("0/6"));
-        assert(d.has("Drinks: --")&&d.has("Food: --")&&d.has("Blank: --"));
+        assert(d.has("Drinks: --")&&d.has("Food: --")&&d.has("Extra: --"));
         assert(d.has("Next:")&&d.has("--")&&!d.has("-- (--)"));
         assert(d.has("ACTIVITIES")&&d.has("No activity"));
         assert(d.has(19,"1-15/15  Esc back"));
@@ -376,7 +376,7 @@ int main(){
         a.key('3');assert(a.currentScreen()==Screen::DailyReview);
         assert(!d.has("KANBAN")&&!d.has("Write docs")&&!d.has("Fix bike"));
         assert(d.has("Actual weight: 81.200 Kg"));
-        assert(d.has("Drinks: --")&&d.has("Food: --")&&d.has("Blank: --")&&d.has("Next:"));
+        assert(d.has("Drinks: --")&&d.has("Food: --")&&d.has("Extra: --")&&d.has("Next:"));
         assert(d.has("  Walk")&&!d.has("No activity"));
         const unsigned n=a.reviewLineCount();assert(n==36); // 14 fixed + 22 stored names
         assert(d.has(19,"Up/Down: scroll  1-16/36  Esc back"));
@@ -399,7 +399,7 @@ int main(){
         assert(d.has("Jeudi 17 septembre 2026 - Semaine 38"));
         assert(d.has("JOUR ARCHIVÉ - LECTURE SEULE")&&d.has("REVUE JOURNALIÈRE"));
         assert(d.has("Poids effectif : 81.200 Kg"));
-        assert(!d.has("KANBAN")&&d.has("Boissons : --")&&d.has("Nourriture : --")&&d.has("Blank : --"));
+        assert(!d.has("KANBAN")&&d.has("Boissons : --")&&d.has("Nourriture : --")&&d.has("Extra : --"));
         assert(d.has("Prochain :")&&d.has("  Marche")&&d.has("  Bible"));
         assert(fr.reviewLineCount()==17); // Sport sits on the last line, just below the first page
         fr.key(End);assert(d.has("  Sport")&&d.has("  Bible")&&d.has("  Marche"));
